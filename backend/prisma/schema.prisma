@@ -1,0 +1,278 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  customer
+}
+
+enum Gender {
+  male
+  female
+  other
+  undisclosed
+}
+
+enum OrderStatus {
+  pending
+  paid
+  shipping
+  completed
+  cancelled
+}
+
+enum PaymentMethod {
+  cod
+  vnpay
+}
+
+enum PaymentStatus {
+  unpaid
+  paid
+  failed
+}
+
+enum ChatSender {
+  user
+  assistant
+}
+
+enum OtpType {
+  register
+  forgot_password
+}
+
+model User {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  fullName        String      @map("full_name") @db.VarChar(120)
+  email           String      @unique @db.VarChar(190)
+  phone           String?     @unique @db.VarChar(25)
+  passwordHash    String      @map("password_hash") @db.VarChar(255)
+  role            UserRole    @default(customer)
+  avatar          String?     @db.VarChar(255)
+  emailVerified   Boolean     @default(false) @map("email_verified")
+  address         String?     @db.Text
+  gender          Gender      @default(undisclosed)
+  bio             String?     @db.Text
+  birthDate       DateTime?   @map("birth_date") @db.Date
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  orders          Order[]
+  cart            Cart?
+  conversations   ChatbotConversation[]
+  ratings         ProductRating[]
+
+  @@map("users")
+}
+
+model Product {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  name            String      @db.VarChar(190)
+  slug            String      @unique @db.VarChar(220)
+  description     String?     @db.Text
+  category        String      @db.VarChar(120)
+  gender          String      @default("unisex") @db.VarChar(20)
+  price           Decimal     @db.Decimal(12, 2)
+  comparePrice    Decimal?    @map("compare_price") @db.Decimal(12, 2)
+  stock           Int         @default(0)
+  imageUrl        String?     @map("image_url") @db.VarChar(255)
+  isActive        Boolean     @default(true) @map("is_active")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  orderItems      OrderItem[]
+  cartItems       CartItem[]
+  images          ProductImage[]
+  variants        ProductVariant[]
+  ratings         ProductRating[]
+
+  @@map("products")
+}
+
+model Order {
+  id              BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  userId          BigInt         @map("user_id") @db.UnsignedBigInt
+  totalAmount     Decimal        @map("total_amount") @db.Decimal(12, 2)
+  status          OrderStatus    @default(pending)
+  paymentMethod   PaymentMethod  @default(cod) @map("payment_method")
+  paymentStatus   PaymentStatus  @default(unpaid) @map("payment_status")
+  shippingAddress String         @map("shipping_address") @db.Text
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  user            User           @relation(fields: [userId], references: [id])
+  items           OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  orderId         BigInt      @map("order_id") @db.UnsignedBigInt
+  productId       BigInt      @map("product_id") @db.UnsignedBigInt
+  variantId       BigInt?     @map("variant_id") @db.UnsignedBigInt
+  quantity        Int
+  unitPrice       Decimal     @map("unit_price") @db.Decimal(12, 2)
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  order           Order       @relation(fields: [orderId], references: [id])
+  product         Product     @relation(fields: [productId], references: [id])
+  variant         ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@map("order_items")
+}
+
+model ChatbotConversation {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  userId          BigInt?     @map("user_id") @db.UnsignedBigInt
+  sessionId       String      @unique @map("session_id") @db.VarChar(120)
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  user            User?       @relation(fields: [userId], references: [id])
+  messages        ChatbotMessage[]
+
+  @@map("chatbot_conversations")
+}
+
+model ChatbotMessage {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  conversationId  BigInt      @map("conversation_id") @db.UnsignedBigInt
+  sender          ChatSender
+  message         String      @db.Text
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  conversation    ChatbotConversation @relation(fields: [conversationId], references: [id])
+
+  @@map("chatbot_messages")
+}
+
+model Cart {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  userId          BigInt      @unique @map("user_id") @db.UnsignedBigInt
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  user            User        @relation(fields: [userId], references: [id])
+  items           CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  cartId          BigInt      @map("cart_id") @db.UnsignedBigInt
+  productId       BigInt      @map("product_id") @db.UnsignedBigInt
+  variantId       BigInt?     @map("variant_id") @db.UnsignedBigInt
+  quantity        Int
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  cart            Cart        @relation(fields: [cartId], references: [id])
+  product         Product     @relation(fields: [productId], references: [id])
+  variant         ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@map("cart_items")
+}
+
+model ProductImage {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  productId       BigInt      @map("product_id") @db.UnsignedBigInt
+  url             String      @db.VarChar(255)
+  isDefault       Boolean     @default(false) @map("is_default")
+  sortOrder       Int         @default(0) @map("sort_order")
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  product         Product     @relation(fields: [productId], references: [id])
+
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  productId       BigInt      @map("product_id") @db.UnsignedBigInt
+  sku             String?     @db.VarChar(120)
+  attributes      Json
+  price           Decimal?    @db.Decimal(12, 2)
+  comparePrice    Decimal?    @map("compare_price") @db.Decimal(12, 2)
+  stock           Int         @default(0)
+  isDefault       Boolean     @default(false) @map("is_default")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  product         Product     @relation(fields: [productId], references: [id])
+  orderItems      OrderItem[]
+  cartItems       CartItem[]
+
+  @@map("product_variants")
+}
+
+model ProductRating {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  productId       BigInt      @map("product_id") @db.UnsignedBigInt
+  userId          BigInt      @map("user_id") @db.UnsignedBigInt
+  rating          Int
+  comment         String?     @db.Text
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  product         Product     @relation(fields: [productId], references: [id])
+  user            User        @relation(fields: [userId], references: [id])
+  images          RatingImage[]
+
+  @@map("product_ratings")
+}
+
+model Category {
+  id        BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String    @db.VarChar(120)
+  slug      String    @unique @db.VarChar(120)
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("categories")
+}
+
+model ShippingFeeConfig {
+  id                    BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  flatFee               Decimal   @default(30000) @map("flat_fee") @db.Decimal(12, 2)
+  freeShippingThreshold Decimal?  @map("free_shipping_threshold") @db.Decimal(12, 2)
+  codExtraFee           Decimal   @default(0) @map("cod_extra_fee") @db.Decimal(12, 2)
+  isActive              Boolean   @default(true) @map("is_active")
+  note                  String?   @db.VarChar(255)
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@map("shipping_fee_configs")
+}
+
+model RatingImage {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  ratingId        BigInt      @map("rating_id") @db.UnsignedBigInt
+  url             String      @db.VarChar(255)
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  rating          ProductRating @relation(fields: [ratingId], references: [id])
+
+  @@map("rating_images")
+}
+
+model OtpCode {
+  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  email           String      @db.VarChar(190)
+  code            String      @db.VarChar(10)
+  type            OtpType
+  expiresAt       DateTime    @map("expires_at")
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  @@index([email, type])
+  @@map("otp_codes")
+}
