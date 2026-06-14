@@ -1,5 +1,5 @@
-import nodemailer from "nodemailer";
-import { env } from "../config/env.js";
+import nodemailer from 'nodemailer';
+import { env } from '../config/env.js';
 
 let transporter: nodemailer.Transporter | null = null;
 
@@ -12,26 +12,17 @@ if (env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS) {
       user: env.SMTP_USER,
       pass: env.SMTP_PASS,
     },
-    tls: {
-      rejectUnauthorized: false, // Allow self-signed certificates in development
-    },
   });
 }
 
-export async function sendOtpEmail(
-  to: string,
-  otp: string,
-  type: "register" | "forgot_password",
-) {
-  const isRegister = type === "register";
-  const subject = isRegister
-    ? "Mã xác thực đăng ký tài khoản - Crazybone"
-    : "Mã xác thực khôi phục mật khẩu - Crazybone";
+export async function sendOtpEmail(to: string, otp: string, type: 'register' | 'forgot_password') {
+  const isRegister = type === 'register';
+  const subject = isRegister ? 'Mã xác thực đăng ký tài khoản - Crazybone' : 'Mã xác thực khôi phục mật khẩu - Crazybone';
   const html = `
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
       <h2 style="color: #ea580c;">Crazybone Fashion</h2>
       <p>Chào bạn,</p>
-      <p>Bạn đã yêu cầu ${isRegister ? "đăng ký tài khoản" : "khôi phục mật khẩu"} tại Crazybone.</p>
+      <p>Bạn đã yêu cầu ${isRegister ? 'đăng ký tài khoản' : 'khôi phục mật khẩu'} tại Crazybone.</p>
       <p>Đây là mã xác thực OTP (có hiệu lực trong 5 phút):</p>
       <h1 style="background: #fdf4ff; padding: 10px 20px; border-radius: 8px; display: inline-block; letter-spacing: 5px;">${otp}</h1>
       <p>Vui lòng không chia sẻ mã này cho bất kỳ ai.</p>
